@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Shopping Habit Persona</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    body { font-family: system-ui,-apple-system,BlinkMacSystemFont,sans-serif; max-width:700px; margin:auto; padding:1rem; }
+    h1 { margin-bottom: 0.2em; }
+    .field { margin-bottom: 0.75rem; }
+    label { font-weight: bold; display:block; margin-bottom:4px; }
+    input { width: 100%; padding:6px; box-sizing:border-box; }
+    button { padding: 0.6rem 1rem; cursor: pointer; border:none; background:#2563eb; color:white; border-radius:5px; }
+    .card { border:1px solid #ddd; padding:1rem; border-radius:6px; margin-top:1rem; background:#f9f9f9; }
+    .note { font-size:0.9em; color:#555; }
+  </style>
+</head>
+<body>
+  <h1>Shopping Habit Persona</h1>
+  <p class="note">Enter your shopping behavior and get a persona based on PCA + clustering.</p>
+
+  <div id="form">
+    <div class="field">
+      <label for="visits_per_month">Visits per Month</label>
+      <input type="number" id="visits_per_month" value="10" min="1" />
+    </div>
+    <div class="field">
+      <label for="avg_spend">Average Spend</label>
+      <input type="number" id="avg_spend" value="50" min="0" />
+    </div>
+    <div class="field">
+      <label for="categories_visited">Categories Visited</label>
+      <input type="number" id="categories_visited" value="5" min="1" />
+    </div>
+    <div class="field">
+      <label for="discount_use_pct">Discount Use (%)</label>
+      <input type="number" id="discount_use_pct" value="30" min="0" max="100" />
+    </div>
+    <div class="field">
+      <label for="repeat_visit_rate">Repeat Visit Rate (0–1)</label>
+      <input type="number" id="repeat_visit_rate" step="0.01" value="0.5" min="0" max="1" />
+    </div>
+    <button onclick="submitForm()">Get Persona</button>
+  </div>
+
+  <div id="result"></div>
+
+  <script>
+    async function submitForm() {
+      const payload = {
+        visits_per_month: parseFloat(document.getElementById("visits_per_month").value),
+        avg_spend: parseFloat(document.getElementById("avg_spend").value),
+        categories_visited: parseFloat(document.getElementById("categories_visited").value),
+        discount_use_pct: parseFloat(document.getElementById("discount_use_pct").value),
+        repeat_visit_rate: parseFloat(document.getElementById("repeat_visit_rate").value),
+      };
+      const res = await fetch("/recommend", {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      const container = document.getElementById("result");
+      if (data.error) {
+        container.innerHTML = `<div class="card"><strong>Error:</strong> ${data.error}</div>`;
+        return;
+      }
+      container.innerHTML = `
+        <div class="card">
+          <h2>Persona: ${data.persona}</h2>
+          <p><em>Cluster:</em> ${data.cluster}</p>
+          <p>${data.description || ""}</p>
+          <p><strong>PCA coords:</strong> ${data.pca_coordinates.map(v => Number(v).toFixed(3)).join(", ")}</p>
+        </div>
+      `;
+    }
+  </script>
+</body>
+</html>
